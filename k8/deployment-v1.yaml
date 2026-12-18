@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: text-to-image-v1
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: text-to-image
+      version: v1
+  template:
+    metadata:
+      labels:
+        app: text-to-image
+        version: v1
+    spec:
+      containers:
+        - name: api
+          image: text-to-image:v1
+          imagePullPolicy: IfNotPresent # avoids re-pulling local/tagged images
+          ports:
+            - containerPort: 8000
+          env:
+            - name: MODEL_VERSION
+              value: "v1"
+            - name: OTEL_EXPORTER_OTLP_METRICS_ENDPOINT
+              value: "http://otel-collector:4318/v1/metrics"
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 20
